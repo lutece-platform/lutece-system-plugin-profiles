@@ -40,6 +40,7 @@ import fr.paris.lutece.util.url.UrlItem;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.Serializable;
 import java.io.UnsupportedEncodingException;
 
 import java.net.URLEncoder;
@@ -51,8 +52,10 @@ import jakarta.servlet.http.HttpServletRequest;
  * ViewFilter
  *
  */
-public class ViewFilter
+public class ViewFilter implements Serializable
 {
+    private static final long serialVersionUID = -3093126743211837515L;
+
     private String _strKey;
     private String _strDescription;
 
