@@ -54,7 +54,8 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.admin.PluginAdminPageJspBean;
@@ -94,6 +95,7 @@ import org.apache.commons.lang3.StringUtils;
 @Named
 public class ViewsJspBean extends PluginAdminPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     public static final String RIGHT_MANAGE_VIEWS = "PROFILES_VIEWS_MANAGEMENT";
 
@@ -768,7 +770,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         }
         catch( NumberFormatException nfe )
         {
-            AppLogService.error( "ViewJspBean.doReorderColumn : {}", nfe.getMessage( ), nfe );
+            LOGGER.error( "ViewJspBean.doReorderColumn", nfe );
 
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     getJspOfView( request, JSP_URL_MANAGE_DASHBOARDS, strViewKey ) );
@@ -819,7 +821,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         {
             bCreate = true;
 
-            AppLogService.debug( "Dashboard {} has no property set. Retrieving from CDI Context", strDashboardName );
+            LOGGER.debug( "Dashboard {} has no property set. Retrieving from CDI Context", strDashboardName );
 
             dashboard = DashboardFactory.getDashboardComponent( strDashboardName );
 

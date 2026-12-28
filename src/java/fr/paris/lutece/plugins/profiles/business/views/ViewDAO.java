@@ -39,7 +39,8 @@ import fr.paris.lutece.portal.business.dashboard.DashboardFactory;
 import fr.paris.lutece.portal.business.dashboard.DashboardFilter;
 import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -55,6 +56,7 @@ import java.util.List;
 @ApplicationScoped
 public class ViewDAO implements IViewDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String SQL_QUERY_SELECT = " SELECT view_key, view_description FROM profile_view WHERE view_key = ? ";
     private static final String SQL_QUERY_INSERT = " INSERT INTO profile_view (view_key, view_description) VALUES ( ?, ? ) ";
     private static final String SQL_QUERY_DELETE = " DELETE FROM profile_view WHERE view_key = ? ";
@@ -380,7 +382,7 @@ public class ViewDAO implements IViewDAO
                 }
                 else
                 {
-                    AppLogService.error( "Dashboard named {} not found", strBeanName );
+                    LOGGER.error( "Dashboard named {} not found", strBeanName );
                 }
             }
         }
@@ -420,7 +422,7 @@ public class ViewDAO implements IViewDAO
                 }
                 else
                 {
-                    AppLogService.error( "Dashboard named {} not found", strDashboardName );
+                    LOGGER.error( "Dashboard named {} not found", strDashboardName );
                 }
             }
         }
@@ -584,7 +586,7 @@ public class ViewDAO implements IViewDAO
                 }
                 else
                 {
-                    AppLogService.error( "dashboard named {} not found", strBeanName );
+                    LOGGER.error( "dashboard named {} not found", strBeanName );
                 }
             }
         }

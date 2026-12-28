@@ -50,7 +50,8 @@ import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.rbac.RBACService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.ItemNavigator;
 import fr.paris.lutece.util.url.UrlItem;
@@ -77,6 +78,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class ViewsService implements IViewsService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Inject
     private IViewActionService _viewActionService;
     @Inject
@@ -261,7 +263,7 @@ public class ViewsService implements IViewsService
 
         if ( CollectionUtils.isNotEmpty( listColumnDashboards ) )
         {
-        	AppLogService.debug( "Reordering  dashboard column {}", dashboard.getZone( ) );
+        	LOGGER.debug( "Reordering  dashboard column {}", dashboard.getZone( ) );
 
             // sort by order
             Collections.sort( listColumnDashboards );

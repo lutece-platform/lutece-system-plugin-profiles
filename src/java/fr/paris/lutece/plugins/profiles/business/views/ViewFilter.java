@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.profiles.business.views;
 
 import fr.paris.lutece.plugins.profiles.utils.constants.ProfilesConstants;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -54,6 +55,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class ViewFilter implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = -3093126743211837515L;
 
     private String _strKey;
@@ -155,7 +157,7 @@ public class ViewFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( "The encoding of the property {} is not supported, the filter of the views is lost", ProfilesConstants.PROPERTY_ENCODING_URL, e );
         }
     }
 
@@ -178,7 +180,7 @@ public class ViewFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( "The encoding of the property {} is not supported, the filter of the views is lost", ProfilesConstants.PROPERTY_ENCODING_URL, e );
         }
 
         return sbUrlAttributes.toString( );
