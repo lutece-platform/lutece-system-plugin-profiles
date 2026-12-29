@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.profiles.web;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.api.user.User;
@@ -319,6 +320,7 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
         profile.setKey( strKey.trim( ) );
         profile.setDescription( strDescription );
         _profilesService.create( profile, getLocale( ), getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "profiles.createProfile", Map.of( "profile_key", profile.getKey( ) ) );
 
         return JSP_MANAGE_PROFILES;
     }
@@ -380,6 +382,7 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
         _profilesService.removeRoles( strProfileKey, getPlugin( ) );
         _profilesService.removeView( strProfileKey, getPlugin( ) );
         _profilesService.remove( strProfileKey, getLocale( ), getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "profiles.removeProfile", Map.of( "profile_key", String.valueOf( strProfileKey ) ) );
 
         return JSP_MANAGE_PROFILES;
     }
@@ -462,6 +465,7 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
         profile.setKey( strProfileKey.trim( ) );
         profile.setDescription( strDescription );
         _profilesService.update( profile, getLocale( ), getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "profiles.modifyProfile", Map.of( "profile_key", profile.getKey( ) ) );
 
         return JSP_MANAGE_PROFILES;
     }
@@ -595,24 +599,36 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
 
         if ( ( arrayRightsIds != null ) )
         {
-            for ( int i = 0; i < arrayRightsIds.length; i++ )
+            List<String> listDone = new ArrayList<>( );
+            boolean bCompleted = false;
+            try
             {
-                if ( _profilesService.hasRight( strProfileKey, arrayRightsIds [i], getPlugin( ) ) )
+                for ( int i = 0; i < arrayRightsIds.length; i++ )
                 {
-                    continue;
-                }
-                _profilesService.addRightForProfile( strProfileKey, arrayRightsIds [i], getPlugin( ) );
-
-                // Update users rights
-                Right right = RightHome.findByPrimaryKey( arrayRightsIds [i] );
-
-                for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
-                {
-                    if ( !AdminUserHome.hasRight( user, right.getId( ) ) && ( user.getUserLevel( ) <= right.getLevel( ) ) )
+                    if ( _profilesService.hasRight( strProfileKey, arrayRightsIds [i], getPlugin( ) ) )
                     {
-                        AdminUserHome.createRightForUser( user.getUserId( ), right.getId( ) );
+                        continue;
+                    }
+                    _profilesService.addRightForProfile( strProfileKey, arrayRightsIds [i], getPlugin( ) );
+                    listDone.add( arrayRightsIds [i] );
+
+                    // Update users rights
+                    Right right = RightHome.findByPrimaryKey( arrayRightsIds [i] );
+
+                    for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
+                    {
+                        if ( !AdminUserHome.hasRight( user, right.getId( ) ) && ( user.getUserLevel( ) <= right.getLevel( ) ) )
+                        {
+                            AdminUserHome.createRightForUser( user.getUserId( ), right.getId( ) );
+                        }
                     }
                 }
+                bCompleted = true;
+            }
+            finally
+            {
+                logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.assignRights", arrayRightsIds.length, listDone.size( ), bCompleted,
+                        Map.of( "profile_key", String.valueOf( strProfileKey ), "rights", String.join( ",", listDone ) ) );
             }
         }
 
@@ -659,6 +675,8 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
                 AdminUserHome.removeRightForUser( user.getUserId( ), right.getId( ) );
             }
         }
+
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.unassignRight", Map.of( "profile_key", String.valueOf( strProfileKey ), "right", String.valueOf( strIdRight ) ) );
 
         return JSP_ASSIGN_RIGHTS_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL
                 + strProfileKey + ProfilesConstants.SHARP + strAnchor;
@@ -888,25 +906,37 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
 
         if ( arrayWorkgroupsIds != null )
         {
-            for ( int i = 0; i < arrayWorkgroupsIds.length; i++ )
+            List<String> listDone = new ArrayList<>( );
+            boolean bCompleted = false;
+            try
             {
-                if ( _profilesService.hasWorkgroup( strProfileKey, arrayWorkgroupsIds [i], getPlugin( ) ) )
+                for ( int i = 0; i < arrayWorkgroupsIds.length; i++ )
                 {
-                    continue;
-                }
-
-                _profilesService.addWorkgroupForProfile( strProfileKey, arrayWorkgroupsIds [i], getPlugin( ) );
-
-                // Update users workgroups
-                AdminWorkgroup workgroup = AdminWorkgroupHome.findByPrimaryKey( arrayWorkgroupsIds [i] );
-
-                for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
-                {
-                    if ( !AdminWorkgroupHome.isUserInWorkgroup( user, workgroup.getKey( ) ) )
+                    if ( _profilesService.hasWorkgroup( strProfileKey, arrayWorkgroupsIds [i], getPlugin( ) ) )
                     {
-                        AdminWorkgroupHome.addUserForWorkgroup( user, workgroup.getKey( ) );
+                        continue;
+                    }
+
+                    _profilesService.addWorkgroupForProfile( strProfileKey, arrayWorkgroupsIds [i], getPlugin( ) );
+                    listDone.add( arrayWorkgroupsIds [i] );
+
+                    // Update users workgroups
+                    AdminWorkgroup workgroup = AdminWorkgroupHome.findByPrimaryKey( arrayWorkgroupsIds [i] );
+
+                    for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
+                    {
+                        if ( !AdminWorkgroupHome.isUserInWorkgroup( user, workgroup.getKey( ) ) )
+                        {
+                            AdminWorkgroupHome.addUserForWorkgroup( user, workgroup.getKey( ) );
+                        }
                     }
                 }
+                bCompleted = true;
+            }
+            finally
+            {
+                logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.assignWorkgroups", arrayWorkgroupsIds.length, listDone.size( ), bCompleted,
+                        Map.of( "profile_key", String.valueOf( strProfileKey ), "workgroups", String.join( ",", listDone ) ) );
             }
         }
         return JSP_ASSIGN_WORKGROUPS_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL
@@ -952,6 +982,8 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
                 AdminWorkgroupHome.removeUserFromWorkgroup( user, workgroup.getKey( ) );
             }
         }
+
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.unassignWorkgroup", Map.of( "profile_key", String.valueOf( strProfileKey ), "workgroup", String.valueOf( strWorkgroupKey ) ) );
 
         return JSP_ASSIGN_WORKGROUPS_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL
                 + strProfileKey + ProfilesConstants.SHARP + strAnchor;
@@ -1116,24 +1148,36 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
 
         if ( ( arrayRoleIds != null ) )
         {
-            for ( int i = 0; i < arrayRoleIds.length; i++ )
+            List<String> listDone = new ArrayList<>( );
+            boolean bCompleted = false;
+            try
             {
-                if ( _profilesService.hasRole( strProfileKey, arrayRoleIds [i], getPlugin( ) ) )
+                for ( int i = 0; i < arrayRoleIds.length; i++ )
                 {
-                    continue;
-                }
-                _profilesService.addRoleForProfile( strProfileKey, arrayRoleIds [i], getPlugin( ) );
-
-                // Update users roles
-                RBACRole role = RBACRoleHome.findByPrimaryKey( arrayRoleIds [i] );
-
-                for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
-                {
-                    if ( !AdminUserHome.hasRole( user, role.getKey( ) ) )
+                    if ( _profilesService.hasRole( strProfileKey, arrayRoleIds [i], getPlugin( ) ) )
                     {
-                        AdminUserHome.createRoleForUser( user.getUserId( ), role.getKey( ) );
+                        continue;
+                    }
+                    _profilesService.addRoleForProfile( strProfileKey, arrayRoleIds [i], getPlugin( ) );
+                    listDone.add( arrayRoleIds [i] );
+
+                    // Update users roles
+                    RBACRole role = RBACRoleHome.findByPrimaryKey( arrayRoleIds [i] );
+
+                    for ( AdminUser user : _profilesService.getUsersListForProfile( strProfileKey, getPlugin( ) ) )
+                    {
+                        if ( !AdminUserHome.hasRole( user, role.getKey( ) ) )
+                        {
+                            AdminUserHome.createRoleForUser( user.getUserId( ), role.getKey( ) );
+                        }
                     }
                 }
+                bCompleted = true;
+            }
+            finally
+            {
+                logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.assignRoles", arrayRoleIds.length, listDone.size( ), bCompleted,
+                        Map.of( "profile_key", String.valueOf( strProfileKey ), "roles", String.join( ",", listDone ) ) );
             }
         }
 
@@ -1180,6 +1224,8 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
                 AdminUserHome.removeRoleForUser( user.getUserId( ), role.getKey( ) );
             }
         }
+
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.unassignRole", Map.of( "profile_key", String.valueOf( strProfileKey ), "role", String.valueOf( strRoleKey ) ) );
 
         return JSP_ASSIGN_ROLES_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL
                 + strProfileKey + ProfilesConstants.SHARP + strAnchor;
@@ -1395,10 +1441,22 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
 
             if ( ( arrayUserIds != null ) )
             {
-                for ( int i = 0; i < arrayUserIds.length; i++ )
+                List<String> listDone = new ArrayList<>( );
+                boolean bCompleted = false;
+                try
                 {
-                    int nIdUser = Integer.parseInt( arrayUserIds [i] );
-                    _profilesService.doAssignUserToProfile( nIdUser, request, getLocale( ) );
+                    for ( int i = 0; i < arrayUserIds.length; i++ )
+                    {
+                        int nIdUser = Integer.parseInt( arrayUserIds [i] );
+                        _profilesService.doAssignUserToProfile( nIdUser, request, getLocale( ) );
+                        listDone.add( String.valueOf( nIdUser ) );
+                    }
+                    bCompleted = true;
+                }
+                finally
+                {
+                    logAdminBulkAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.assignUsers", arrayUserIds.length, listDone.size( ), bCompleted,
+                            Map.of( "profile_key", String.valueOf( strProfileKey ), "id_users", String.join( ",", listDone ) ) );
                 }
             }
 
@@ -1437,6 +1495,7 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
         String strAnchor = request.getParameter( ProfilesConstants.PARAMETER_ANCHOR );
 
         _profilesService.doUnassignUserFromProfile( nIdUser, strProfileKey, getUser( ), request, getLocale( ), getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "profiles.unassignUser", Map.of( "profile_key", String.valueOf( strProfileKey ), "id_user", nIdUser ) );
 
         return JSP_ASSIGN_USERS_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL
                 + strProfileKey + ProfilesConstants.SHARP + strAnchor;
@@ -1541,6 +1600,7 @@ public class ProfilesJspBean extends PluginAdminPageJspBean
                     _profilesService.removeView( strProfileKey, getPlugin( ) );
                     _viewsService.addProfileForView( strViewKey, strProfileKey, getPlugin( ) );
                 }
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "profiles.assignView", Map.of( "profile_key", String.valueOf( strProfileKey ), "view_key", strViewKey ) );
             }
 
             strReturn = JSP_ASSIGN_VIEW_PROFILE + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_PROFILE_KEY + ProfilesConstants.EQUAL

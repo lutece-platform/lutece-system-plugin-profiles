@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.profiles.web.views;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.api.user.User;
@@ -295,6 +296,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         view.setKey( strKey.trim( ) );
         view.setDescription( strDescription );
         _viewsService.create( view, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "profiles.createView", Map.of( "view_key", view.getKey( ) ) );
 
         return JSP_MANAGE_VIEWS;
     }
@@ -346,6 +348,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         _viewsService.removeProfiles( strViewKey, getPlugin( ) );
         _viewsService.removeDashboards( strViewKey, getPlugin( ) );
         _viewsService.remove( strViewKey, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "profiles.removeView", Map.of( "view_key", String.valueOf( strViewKey ) ) );
 
         return JSP_MANAGE_VIEWS;
     }
@@ -427,6 +430,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         view.setKey( strViewKey.trim( ) );
         view.setDescription( strDescription );
         _viewsService.update( view, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "profiles.modifyView", Map.of( "view_key", view.getKey( ) ) );
 
         return JSP_MANAGE_VIEWS;
     }
@@ -625,6 +629,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
                     if ( !_viewsService.hasView( strProfileKey, getPlugin( ) ) )
                     {
                         _viewsService.addProfileForView( strViewKey, strProfileKey, getPlugin( ) );
+                        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "profiles.assignView", Map.of( "profile_key", String.valueOf( strProfileKey ), "view_key", String.valueOf( strViewKey ) ) );
                     }
                     else
                     {
@@ -672,6 +677,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
 
         // Remove profile
         _viewsService.removeProfileFromView( strViewKey, strProfileKey, getPlugin( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "profiles.unassignView", Map.of( "profile_key", String.valueOf( strProfileKey ), "view_key", String.valueOf( strViewKey ) ) );
 
         return JSP_ASSIGN_PROFILES_VIEW + ProfilesConstants.INTERROGATION_MARK + ProfilesConstants.PARAMETER_VIEW_KEY + ProfilesConstants.EQUAL + strViewKey
                 + ProfilesConstants.SHARP + strAnchor;
