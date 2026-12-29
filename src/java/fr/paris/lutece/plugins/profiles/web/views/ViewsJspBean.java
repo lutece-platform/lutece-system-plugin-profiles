@@ -776,7 +776,7 @@ public class ViewsJspBean extends PluginAdminPageJspBean
         }
         catch( NumberFormatException nfe )
         {
-            LOGGER.error( "ViewJspBean.doReorderColumn", nfe );
+            LOGGER.debug( "The column to reorder is not a number" );
 
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     getJspOfView( request, JSP_URL_MANAGE_DASHBOARDS, strViewKey ) );
